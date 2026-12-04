@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>Validate incoming orders</name>
+    <description>Schema contract check, then data quality rules with a 5% quality gate.</description>
+    <extended_description/>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <parameters/>
+    <size_rowset>10000</size_rowset>
+  </info>
+  <notepads>
+    <notepad>
+      <note>Validate incoming orders
+
+Schema Drift Guard stops the run before any row passes if the feed's columns or types change.
+Data Quality Rules then checks every order line (unique id, customer present, quantity 1-100, price present, SKU
+format, known channel and status) and adds dq_status and dq_failed_rules. FAIL lines go to output/order_issues.csv,
+the rest to output/orders_validated.csv. The run fails if more than 5% of lines FAIL.</note>
+      <xloc>40</xloc><yloc>260</yloc><width>760</width><heigth>100</heigth>
+      <fontname/><fontsize>-1</fontsize><fontbold>N</fontbold><fontitalic>N</fontitalic>
+      <fontcolorred>14</fontcolorred><fontcolorgreen>58</fontcolorgreen><fontcolorblue>90</fontcolorblue>
+      <backgroundcolorred>201</backgroundcolorred><backgroundcolorgreen>232</backgroundcolorgreen><backgroundcolorblue>251</backgroundcolorblue>
+      <bordercolorred>14</bordercolorred><bordercolorgreen>58</bordercolorgreen><bordercolorblue>90</bordercolorblue>
+      <drawshadow>Y</drawshadow>
+    </notepad>
+  </notepads>
+  <order>
+    <hop><from>Read orders</from><to>Check schema contract</to><enabled>Y</enabled></hop>
+    <hop><from>Check schema contract</from><to>Check quality rules</to><enabled>Y</enabled></hop>
+    <hop><from>Check quality rules</from><to>Passed?</to><enabled>Y</enabled></hop>
+    <hop><from>Passed?</from><to>Write validated orders</to><enabled>Y</enabled></hop>
+    <hop><from>Passed?</from><to>Write order issues</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Read orders</name>
+    <type>DuckDBParquetInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <files><name>${Internal.Entry.Current.Directory}/../../parquet-plugin/samples/data/orders</name></files>
+    <union_by_name>Y</union_by_name>
+    <hive_partitioning>N</hive_partitioning>
+    <allow_missing_files>N</allow_missing_files>
+    <include_filename>N</include_filename>
+    <filename_field>filename</filename_field>
+    <row_limit/>
+    <memory_limit/>
+    <fields>
+      <field><column>order_id</column><name>order_id</name><type>Integer</type><format/><length>-1</length><precision>-1</precision></field>
+      <field><column>order_ts</column><name>order_ts</name><type>Timestamp</type><format>yyyy-MM-dd HH:mm:ss</format><length>-1</length><precision>-1</precision></field>
+      <field><column>customer_id</column><name>customer_id</name><type>Integer</type><format/><length>-1</length><precision>-1</precision></field>
+      <field><column>sku</column><name>sku</name><type>String</type><format/><length>-1</length><precision>-1</precision></field>
+      <field><column>quantity</column><name>quantity</name><type>Integer</type><format/><length>-1</length><precision>-1</precision></field>
+      <field><column>unit_price</column><name>unit_price</name><type>BigNumber</type><format/><length>-1</length><precision>-1</precision></field>
+      <field><column>discount_pct</column><name>discount_pct</name><type>BigNumber</type><format/><length>-1</length><precision>-1</precision></field>
+      <field><column>channel</column><name>channel</name><type>String</type><format/><length>-1</length><precision>-1</precision></field>
+      <field><column>status</column><name>status</name><type>String</type><format/><length>-1</length><precision>-1</precision></field>
+    </fields>
+    <GUI><xloc>40</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Check schema contract</name>
+    <type>SchemaDriftGuard</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <on_missing>FAIL</on_missing>
+    <on_type_change>FAIL</on_type_change>
+    <on_extra>WARN</on_extra>
+    <contract><field><name>order_id</name><type>Integer</type><required>Y</required></field><field><name>order_ts</name><type>Timestamp</type><required>Y</required></field><field><name>customer_id</name><type>Integer</type><required>Y</required></field><field><name>sku</name><type>String</type><required>Y</required></field><field><name>quantity</name><type>Integer</type><required>Y</required></field><field><name>unit_price</name><type>BigNumber</type><required>Y</required></field><field><name>discount_pct</name><type>BigNumber</type><required>Y</required></field><field><name>channel</name><type>String</type><required>Y</required></field><field><name>status</name><type>String</type><required>Y</required></field></contract>
+    <GUI><xloc>220</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Check quality rules</name>
+    <type>DataQualityRules</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <status_field>dq_status</status_field>
+    <failed_rules_field>dq_failed_rules</failed_rules_field>
+    <max_failed_percent>5</max_failed_percent>
+    <rules><rule><name>order_id unique</name><field>order_id</field><check>unique</check><parameter1/><parameter2/><severity>ERROR</severity></rule><rule><name>customer present</name><field>customer_id</field><check>not_null</check><parameter1/><parameter2/><severity>ERROR</severity></rule><rule><name>quantity 1-100</name><field>quantity</field><check>range</check><parameter1>1</parameter1><parameter2>100</parameter2><severity>ERROR</severity></rule><rule><name>price present</name><field>unit_price</field><check>not_null</check><parameter1/><parameter2/><severity>ERROR</severity></rule><rule><name>sku format</name><field>sku</field><check>regex</check><parameter1>SKU-[0-9]{4}</parameter1><parameter2/><severity>ERROR</severity></rule><rule><name>known channel</name><field>channel</field><check>in_list</check><parameter1>WEB,STORE,MOBILE</parameter1><parameter2/><severity>ERROR</severity></rule><rule><name>known status</name><field>status</field><check>in_list</check><parameter1>COMPLETED,CANCELLED,RETURNED</parameter1><parameter2/><severity>ERROR</severity></rule><rule><name>discount at most 15%</name><field>discount_pct</field><check>range</check><parameter1>0</parameter1><parameter2>0.15</parameter2><severity>WARNING</severity></rule></rules>
+    <GUI><xloc>400</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Passed?</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to>Write validated orders</send_true_to>
+    <send_false_to>Write order issues</send_false_to>
+    <compare>
+      <condition><negated>N</negated><conditions><condition><negated>N</negated><leftvalue>dq_status</leftvalue><function>&lt;&gt;</function><rightvalue/><value><name>constant</name><type>String</type><text>FAIL</text><length>-1</length><precision>-1</precision><isnull>N</isnull><mask/></value></condition></conditions></condition>
+    </compare>
+    <GUI><xloc>580</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Write validated orders</name>
+    <type>TextFileOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <enclosure_forced>N</enclosure_forced>
+    <enclosure_fix_disabled>N</enclosure_fix_disabled>
+    <header>Y</header>
+    <footer>N</footer>
+    <format>UNIX</format>
+    <compression>None</compression>
+    <encoding>UTF-8</encoding>
+    <endedLine/>
+    <fileNameInField>N</fileNameInField>
+    <fileNameField/>
+    <create_parent_folder>Y</create_parent_folder>
+    <file>
+      <name>${Internal.Entry.Current.Directory}/output/orders_validated</name>
+      <is_command>N</is_command>
+      <servlet_output>N</servlet_output>
+      <do_not_open_new_file_init>Y</do_not_open_new_file_init>
+      <extention>csv</extention>
+      <append>N</append>
+      <split>N</split>
+      <haspartno>N</haspartno>
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <SpecifyFormat>N</SpecifyFormat>
+      <date_time_format/>
+      <add_to_result_filenames>Y</add_to_result_filenames>
+      <pad>N</pad>
+      <fast_dump>N</fast_dump>
+      <splitevery>0</splitevery>
+    </file>
+    <fields>
+      <field><name>order_id</name><type>Integer</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>order_ts</name><type>Timestamp</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>customer_id</name><type>Integer</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>sku</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>quantity</name><type>Integer</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>unit_price</name><type>BigNumber</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>discount_pct</name><type>BigNumber</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>channel</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>status</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>dq_status</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>dq_failed_rules</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+    </fields>
+    <GUI><xloc>760</xloc><yloc>40</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Write order issues</name>
+    <type>TextFileOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <enclosure_forced>N</enclosure_forced>
+    <enclosure_fix_disabled>N</enclosure_fix_disabled>
+    <header>Y</header>
+    <footer>N</footer>
+    <format>UNIX</format>
+    <compression>None</compression>
+    <encoding>UTF-8</encoding>
+    <endedLine/>
+    <fileNameInField>N</fileNameInField>
+    <fileNameField/>
+    <create_parent_folder>Y</create_parent_folder>
+    <file>
+      <name>${Internal.Entry.Current.Directory}/output/order_issues</name>
+      <is_command>N</is_command>
+      <servlet_output>N</servlet_output>
+      <do_not_open_new_file_init>Y</do_not_open_new_file_init>
+      <extention>csv</extention>
+      <append>N</append>
+      <split>N</split>
+      <haspartno>N</haspartno>
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <SpecifyFormat>N</SpecifyFormat>
+      <date_time_format/>
+      <add_to_result_filenames>Y</add_to_result_filenames>
+      <pad>N</pad>
+      <fast_dump>N</fast_dump>
+      <splitevery>0</splitevery>
+    </file>
+    <fields>
+      <field><name>order_id</name><type>Integer</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>order_ts</name><type>Timestamp</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>customer_id</name><type>Integer</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>sku</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>quantity</name><type>Integer</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>unit_price</name><type>BigNumber</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>discount_pct</name><type>BigNumber</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>channel</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>status</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>dq_status</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>dq_failed_rules</name><type>String</type><format/><currency/><decimal>.</decimal><group/><nullif/><trim_type>both</trim_type><length>-1</length><precision>-1</precision></field>
+    </fields>
+    <GUI><xloc>760</xloc><yloc>200</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>
