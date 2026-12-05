@@ -28,6 +28,14 @@ public class DataQualityRules extends BaseStep implements StepInterface {
   public boolean init( org.pentaho.di.trans.step.StepMetaInterface smi, StepDataInterface sdi ) {
     meta = (DataQualityRulesMeta) smi;
     data = (DataQualityRulesData) sdi;
+    // License gate first: no connection, request or other side effect happens before it allows the run.
+    try {
+      com.crosswalkdata.di.trans.steps.dataquality.PluginLicense.require( getStepname() );
+    } catch ( org.pentaho.di.core.exception.KettleException denied ) {
+      logError( denied.getMessage() );
+      setErrors( 1 );
+      return false;
+    }
     return super.init( smi, sdi );
   }
 
