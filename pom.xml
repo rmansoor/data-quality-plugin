@@ -6,7 +6,7 @@
 
   <groupId>com.crosswalkdata.pdi</groupId>
   <artifactId>data-quality-plugin</artifactId>
-  <version>1.0.0-SNAPSHOT</version>
+  <version>0.1.0-SNAPSHOT</version>
   <name>Data Quality plugin for PDI</name>
   <description>Data Quality Rules and Schema Drift Guard steps for Pentaho Data Integration.</description>
 
