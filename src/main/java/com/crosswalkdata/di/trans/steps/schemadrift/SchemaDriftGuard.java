@@ -1,5 +1,6 @@
 package com.crosswalkdata.di.trans.steps.schemadrift;
 
+import com.crosswalkdata.di.trans.steps.dataquality.PreviewCap;
 import org.pentaho.di.core.exception.KettleException;
 import org.pentaho.di.core.row.RowDataUtil;
 import org.pentaho.di.core.row.RowMeta;
@@ -21,6 +22,9 @@ import java.util.List;
  */
 public class SchemaDriftGuard extends BaseStep implements StepInterface {
 
+  /** The license allowance for this execution (CWDI-162). */
+  private PreviewCap previewCap = PreviewCap.NONE;
+
   private SchemaDriftGuardMeta meta;
   private SchemaDriftGuardData data;
 
@@ -32,6 +36,14 @@ public class SchemaDriftGuard extends BaseStep implements StepInterface {
   public boolean init( StepMetaInterface smi, StepDataInterface sdi ) {
     meta = (SchemaDriftGuardMeta) smi;
     data = (SchemaDriftGuardData) sdi;
+    // License gate first: no connection, request or other side effect happens before it allows the run.
+    try {
+      previewCap = PreviewCap.start( this );
+    } catch ( org.pentaho.di.core.exception.KettleException denied ) {
+      logError( denied.getMessage() );
+      setErrors( 1 );
+      return false;
+    }
     return super.init( smi, sdi );
   }
 
@@ -102,5 +114,14 @@ public class SchemaDriftGuard extends BaseStep implements StepInterface {
       data.keep = keep.stream().mapToInt( Integer::intValue ).toArray();
     }
     return true;
+  }
+
+  /** Not-licensed preview (CWDI-162): at most PluginLicense.PREVIEW_ROWS rows leave this step. */
+  @Override
+  public void putRow( org.pentaho.di.core.row.RowMetaInterface rowMeta, Object[] row )
+    throws org.pentaho.di.core.exception.KettleStepException {
+    if ( previewCap.admit() ) {
+      super.putRow( rowMeta, row );
+    }
   }
 }

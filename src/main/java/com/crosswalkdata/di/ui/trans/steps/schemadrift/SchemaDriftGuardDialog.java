@@ -89,6 +89,7 @@ public class SchemaDriftGuardDialog extends BaseStepDialog implements StepDialog
     wCancel = new Button( shell, SWT.PUSH );
     wCancel.setText( msg( "System.Button.Cancel" ) );
     setButtonPositions( new Button[] { wOK, wGet, wCancel }, margin, null );
+    org.eclipse.swt.widgets.Control wLicense = com.crosswalkdata.di.trans.steps.dataquality.LicenseBanner.above( shell, wOK, margin );
 
     Label wl = new Label( shell, SWT.LEFT );
     wl.setText( msg( "SchemaDriftGuardDialog.Contract.Label" ) );
@@ -111,7 +112,7 @@ public class SchemaDriftGuardDialog extends BaseStepDialog implements StepDialog
     fd.left = new FormAttachment( 0, 0 );
     fd.right = new FormAttachment( 100, 0 );
     fd.top = new FormAttachment( wl, margin );
-    fd.bottom = new FormAttachment( wOK, -margin * 2 );
+    fd.bottom = new FormAttachment( wLicense, -margin * 2 );
     wContract.setLayoutData( fd );
 
     wOK.addListener( SWT.Selection, e -> ok() );
