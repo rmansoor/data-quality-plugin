@@ -1,0 +1,24 @@
+{
+  "manifestVersion": 1,
+  "id": "data-quality-plugin",
+  "name": "Data quality",
+  "version": "0.0.0",
+  "vendor": "Helix",
+  "description": "Data Quality Rules and Schema Drift Guard steps.",
+  "kind": "pdi",
+  "license": "plugin.data-quality",
+  "requires": {
+    "kettle": [
+      "9.4",
+      "10.1",
+      "11.1"
+    ],
+    "java": 11
+  },
+  "provides": {
+    "steps": [
+      "DataQualityRules",
+      "SchemaDriftGuard"
+    ]
+  }
+}
