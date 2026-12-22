@@ -30,3 +30,11 @@ case-insensitively. On FAIL the transformation stops and nothing reaches the nex
 `samples/validate-incoming-orders.ktr` (needs parquet-plugin): schema contract → rules → validated vs. issue files,
 with a 5% gate. On the sample orders: 30,000 lines, 341 FAIL (80 missing customer, 162 bad quantity, 99 missing
 price), matching the injected defects.
+
+## Plugin package (.hpk)
+
+CI also builds `data-quality-plugin-<version>.hpk`, the package the Helix Plugin Manager installs (`pdi-plugins install`, Tray,
+the Helix server). Its manifest is [helix-plugin.json](helix-plugin.json); the build writes the version into it. The
+`kettle-lines` job checks that the plugin compiles to the same classes against every Kettle line the manifest names
+(9.4, 10.1, 11.1), so one package serves them all. The package is kept with the build artifacts only; it is not
+published or signed yet.
