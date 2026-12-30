@@ -1,5 +1,6 @@
 package com.crosswalkdata.di.trans.steps.dqrules;
 
+import com.crosswalkdata.di.trans.steps.dataquality.PreviewCap;
 import org.pentaho.di.core.Const;
 import org.pentaho.di.core.exception.KettleException;
 import org.pentaho.di.core.row.RowDataUtil;
@@ -17,6 +18,9 @@ import java.util.List;
 /** Checks every row against the rules, adds dq_status and dq_failed_rules, and summarises at the end. */
 public class DataQualityRules extends BaseStep implements StepInterface {
 
+  /** The license allowance for this execution (CWDI-162). */
+  private PreviewCap previewCap = PreviewCap.NONE;
+
   private DataQualityRulesMeta meta;
   private DataQualityRulesData data;
 
@@ -28,6 +32,14 @@ public class DataQualityRules extends BaseStep implements StepInterface {
   public boolean init( org.pentaho.di.trans.step.StepMetaInterface smi, StepDataInterface sdi ) {
     meta = (DataQualityRulesMeta) smi;
     data = (DataQualityRulesData) sdi;
+    // License gate first: no connection, request or other side effect happens before it allows the run.
+    try {
+      previewCap = PreviewCap.start( this );
+    } catch ( org.pentaho.di.core.exception.KettleException denied ) {
+      logError( denied.getMessage() );
+      setErrors( 1 );
+      return false;
+    }
     return super.init( smi, sdi );
   }
 
@@ -96,6 +108,15 @@ public class DataQualityRules extends BaseStep implements StepInterface {
         setErrors( 1 );
         stopAll();
       }
+    }
+  }
+
+  /** Not-licensed preview (CWDI-162): at most PluginLicense.PREVIEW_ROWS rows leave this step. */
+  @Override
+  public void putRow( org.pentaho.di.core.row.RowMetaInterface rowMeta, Object[] row )
+    throws org.pentaho.di.core.exception.KettleStepException {
+    if ( previewCap.admit() ) {
+      super.putRow( rowMeta, row );
     }
   }
 }

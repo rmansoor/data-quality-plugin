@@ -87,6 +87,7 @@ public class DataQualityRulesDialog extends BaseStepDialog implements StepDialog
     wCancel = new Button( shell, SWT.PUSH );
     wCancel.setText( msg( "System.Button.Cancel" ) );
     setButtonPositions( new Button[] { wOK, wCancel }, margin, null );
+    org.eclipse.swt.widgets.Control wLicense = com.crosswalkdata.di.trans.steps.dataquality.LicenseBanner.above( shell, wOK, margin );
 
     Label wHelp = new Label( shell, SWT.LEFT | SWT.WRAP );
     wHelp.setText( msg( "DataQualityRulesDialog.Help" ) );
@@ -94,7 +95,7 @@ public class DataQualityRulesDialog extends BaseStepDialog implements StepDialog
     FormData fdHelp = new FormData();
     fdHelp.left = new FormAttachment( 0, 0 );
     fdHelp.right = new FormAttachment( 100, 0 );
-    fdHelp.bottom = new FormAttachment( wOK, -margin * 2 );
+    fdHelp.bottom = new FormAttachment( wLicense, -margin * 2 );
     wHelp.setLayoutData( fdHelp );
 
     Label wl = new Label( shell, SWT.LEFT );
